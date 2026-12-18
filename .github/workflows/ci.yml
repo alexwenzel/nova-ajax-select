@@ -47,3 +47,16 @@ jobs:
             [ -d "$dir" ] || continue
             find "$dir" -name '*.php' -print0 | xargs -0 -r -n1 php -l
           done
+
+  vitest:
+    name: Vitest (Node 18)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: npm
+      # Only the test dependencies are needed; Nova's own JS (needed for the dist/ build) is not.
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
