@@ -97,6 +97,8 @@ Route::get('api/company/{company}/users', function($company_id) {
 ### Behaviour
 
 - The field is disabled while its parent has no value and while no options are available.
+- A parent "has no value" when it is `null`, empty (`''`) or an empty array. `0` and `false` are values: they load the options, and an option with value `0` can be selected and saved.
+- An empty selection is sent as `''`; Laravel's `ConvertEmptyStringsToNull` middleware (on by default) stores it as `null`.
 - With an empty response the field shows "No Results".
 - If the current value is not among the newly loaded options, the field is cleared.
 - When editing, the stored value is selected again once the options are loaded.

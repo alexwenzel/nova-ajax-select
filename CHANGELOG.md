@@ -8,10 +8,6 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 
 ## [Unreleased]
 
-### Fixed
-
-- When a parent field changes to an empty value, its dependent fields are cleared as well. Before, the grandchild (e.g. the city after changing the country) kept its old value and was saved without a valid parent. The value of a saved record is still kept when the form opens.
-
 ### Added
 
 - PHPUnit test suite (Orchestra Testbench) and CI: `composer validate` and `php -l` on PHP 8.0 to 8.4, PHPUnit matrix for Laravel 8 to 11 with Nova 4.
@@ -24,6 +20,12 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 - Composer archives no longer contain development files (tests, CI, docs, agent rules).
 - The frontend build is reproducible: `webpack` is pinned and `package-lock.json` is committed.
 - `dist/` rebuilt once with a fixed toolchain, so later rebuilds are byte-identical. The compiled code changed, the behaviour did not.
+- Parent values `0` and `false` now load the options: the endpoint is requested for them, where before the field stayed empty. Endpoints that were never called with `0` or `false` may now receive them.
+
+### Fixed
+
+- When a parent field changes to an empty value, its dependent fields are cleared as well. Before, the grandchild (e.g. the city after changing the country) kept its old value and was saved without a valid parent. The value of a saved record is still kept when the form opens.
+- `0` and `false` are real values: a parent value `0` loads the options, an option with value `0` can be selected and is saved as `0`, and a stored `0` is selected again when editing. Before, `0` was treated like an empty value. An empty value no longer matches an option with value `0`.
 
 ## [1.1] - 2025-03-25
 

@@ -1,6 +1,18 @@
 // Pure logic of the ajax-select form field (FormField.vue), kept free of Vue and Nova so it can be unit tested.
-// These functions reproduce the field's behaviour as it is, including its loose comparisons (== / !=)
-// and truthiness checks. Changing them changes the field; see tests/js/ajax-select.test.js.
+// Changing these functions changes the field; see tests/js/ajax-select.test.js.
+//
+// "Empty" means null, undefined, '' and [] (see isEmpty()). 0, '0' and false are real values: as the parent
+// value, as an option value and as the stored value (alexwenzel/nova-components#68).
+
+/**
+ * Whether a value counts as empty: null, undefined, '' or []. 0, '0' and false are not empty.
+ */
+export function isEmpty(value) {
+    return value === null
+        || value === undefined
+        || value === ''
+        || (Array.isArray(value) && value.length === 0)
+}
 
 /**
  * The property of a watched parent component that holds its value.
@@ -45,19 +57,16 @@ export function buildEndpoint(field, resourceName, resourceId, parentValue) {
  * Whether the options are requested at all.
  */
 export function shouldLoad(field, parentValue) {
-    return notWatching(field) || (parentValue != null && parentValue != '')
+    return notWatching(field) || !isEmpty(parentValue)
 }
 
 /**
  * Whether the select is disabled. Note the precedence: (a && b) || c.
  */
 export function isDisabled({loaded, parentAttribute, parentValue, optionsCount}) {
-    return loaded == false && (parentAttribute != undefined && parentValue == null) || optionsCount == 0
+    return loaded == false && (parentAttribute != undefined && isEmpty(parentValue)) || optionsCount == 0
 }
 
-/**
- * The field value after the options arrived: kept if an option matches it (loosely), otherwise null.
- */
 /**
  * The value after the parent changed (alexwenzel/nova-components#52). If no request follows (empty
  * parent), the value is cleared, otherwise fill() would send a stale value, e.g. a city without a
@@ -74,27 +83,29 @@ export function valueAfterParentChange(field, parentValue, value, initial) {
     return shouldLoad(field, parentValue) ? value : null
 }
 
+/**
+ * The field value after the options arrived: kept if an option has the same value as a string ('1' matches 1,
+ * '' does not match 0), otherwise null. An empty value becomes null.
+ */
 export function valueAfterLoad(options, value) {
-    let optionValueExists = false
-    options.forEach(option => {
-        if (option.value == value) {
-            optionValueExists = true
-        }
-    })
+    if (isEmpty(value)) {
+        return null
+    }
 
-    return optionValueExists == false ? null : value
+    return options.some(option => String(option.value) === String(value)) ? value : null
 }
 
 /**
- * The value the field starts with.
+ * The value the field starts with: the stored value, '' for null/undefined. 0 and false are kept.
  */
 export function initialValue(fieldValue) {
-    return fieldValue || ''
+    return fieldValue === null || fieldValue === undefined ? '' : fieldValue
 }
 
 /**
- * The value sent to the server when the form is saved.
+ * The value sent to the server when the form is saved: '' for an empty value (Laravel's
+ * ConvertEmptyStringsToNull middleware turns it into null), otherwise the value, 0 and false included.
  */
 export function fillValue(value) {
-    return value || ''
+    return isEmpty(value) ? '' : value
 }
