@@ -9,6 +9,7 @@ import {
     parentValueFrom,
     shouldLoad,
     valueAfterLoad,
+    valueAfterParentChange,
     watchAttribute,
 } from '../../resources/js/ajax-select'
 
@@ -224,5 +225,25 @@ describe('fillValue()', () => {
         ['sends "" for 0 (current behaviour)', 0, ''],
     ])('%s', (name, value, expected) => {
         expect(fillValue(value)).toBe(expected)
+    })
+})
+
+// alexwenzel/nova-components#52: when the parent changes to an empty value, no request is made and
+// the value is cleared as well. Before, only the options were emptied and fill() sent the stale value
+// (a city without a state). Same for the parent value 0, which shouldLoad() still treats as empty (#68).
+// The immediate first call of the watcher is no change and keeps the value (edit form, saved value).
+describe('valueAfterParentChange()', () => {
+    it.each([
+        ['clears the value when the parent changed to null', child, null, 'munich', false, null],
+        ['clears the value when the parent changed to ""', child, '', 'munich', false, null],
+        ['clears the value when the parent changed to undefined', child, undefined, 'munich', false, null],
+        ['clears the value when the parent changed to 0 (no request, see #68)', child, 0, 'parent-1', false, null],
+        ['keeps the value when the parent changed to a value (the request decides)', child, 'by', 'munich', false, 'munich'],
+        ['keeps the value when the parent changed to "0" (a request is made)', child, '0', 'x', false, 'x'],
+        ['keeps the value on the first call with an empty parent (form setup)', child, null, 'nuremberg', true, 'nuremberg'],
+        ['keeps the value on the first call with undefined (second watched component)', child, undefined, 'nuremberg', true, 'nuremberg'],
+        ['keeps the value on the first call with a parent value', child, 'by', 'nuremberg', true, 'nuremberg'],
+    ])('%s', (name, field, parentValue, value, initial, expected) => {
+        expect(valueAfterParentChange(field, parentValue, value, initial)).toBe(expected)
     })
 })
