@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: phpunit-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   # Pinned: newer 4.x releases cannot be downloaded with the current license (HTTP 402).
   NOVA_VERSION: '4.35.3'
@@ -36,6 +40,8 @@ jobs:
           - { php: '8.4', laravel: '11', testbench: '^9.0', phpunit: '^11.0', lowest: false }
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -52,6 +58,10 @@ jobs:
           COMPOSER_NO_SECURITY_BLOCKING: '1'
           COMPOSER_NO_BLOCKING: '1'
         run: |
+          if [ -z "$NOVA_USERNAME" ] || [ -z "$NOVA_LICENSE_KEY" ]; then
+            echo "::error::The secrets NOVA_USERNAME and NOVA_LICENSE_KEY are not available."
+            exit 1
+          fi
           echo "::add-mask::$NOVA_USERNAME"
           echo "::add-mask::$NOVA_LICENSE_KEY"
           COMPOSER_AUTH="$(jq -nc --arg u "$NOVA_USERNAME" --arg p "$NOVA_LICENSE_KEY" \
@@ -59,6 +69,7 @@ jobs:
           export COMPOSER_AUTH
           composer config repositories.nova composer https://nova.laravel.com
           composer config allow-plugins.php-http/discovery true
+          # Same call as scripts/plugin-test.sh: the pinned versions are installed as dev dependencies of this checkout only.
           composer require --dev --no-interaction --no-progress --with-all-dependencies \
             ${{ matrix.lowest && '--prefer-lowest' || '' }} \
             "laravel/nova:$NOVA_VERSION" \
