@@ -22,15 +22,13 @@ Release = PR `develop` → `master` merged with a **merge commit, never squash**
 
 ## Development
 
-The maintainer develops this plugin inside a private harness repo (`alexwenzel/nova-components`, Laravel app + browser tests), where it is checked out as a submodule at `nova-components/<Name>`. Frontend assets are built there with Node 18 (verified), against Nova's sources in `../../vendor/laravel/nova`:
+The maintainer develops this plugin inside a private harness repo (`alexwenzel/nova-components`, Laravel app + browser tests), where it is checked out as a submodule at `nova-components/<Name>`. Frontend assets are built there in Docker (no Node on the host):
 
 ```bash
-npm run nova:install   # once, installs Nova's JS dependencies
-npm ci
-npm run dev            # or: npm run watch / npm run prod
+scripts/plugin-npm.sh AjaxSelect prod   # or: dev / watch
 ```
 
-`dist/` is **committed**. After any change below `resources/`, run `npm run prod` and commit `dist/`.
+`dist/` is **committed**. After any change below `resources/`, run a `prod` build and commit `dist/` (including `dist/js/field.js.LICENSE.txt`). The bundle includes Nova's JS mixins (`laravel-nova` alias) and their npm dependencies, so a build against another Nova version changes `dist/` far beyond your own change. The harness script therefore always builds against a fixed **build Nova**: Nova 4.21.0 whose npm dependencies were installed with npm 6 (Node 14) at `/Users/alex/Projekte/alexwenzel/nova-components/vendor/laravel/nova` (npm 6 writes that path into the bundled `axios/package.json`); the plugin build itself runs on Node 18 with `npm ci`. With that setup a build of an unchanged checkout reproduces the committed `dist/` byte for byte, so the dist diff of a PR contains only its own change (alexwenzel/nova-components#45). Do not build against the app's `vendor/laravel/nova`. The `dist/` of 2022 could not be reproduced (its toolchain was never locked); it was rebuilt once with this recipe.
 
 ## Tests
 
