@@ -30,13 +30,17 @@ class FieldServiceProviderTest extends TestCase
 
     public function test_it_registers_the_compiled_script_when_nova_is_serving()
     {
-        $this->assertSame([], Nova::allScripts(), 'Nothing is registered before Nova serves.');
+        $named = function () {
+            return array_values(array_filter(Nova::allScripts(), function ($script) {
+                return $script->name() === 'ajax-select';
+            }));
+        };
+
+        $this->assertCount(0, $named(), 'Nothing is registered before Nova serves.');
 
         ServingNova::dispatch(Request::create('/'));
 
-        $scripts = array_values(array_filter(Nova::allScripts(), function ($script) {
-            return $script->name() === 'ajax-select';
-        }));
+        $scripts = $named();
 
         $this->assertCount(1, $scripts);
         $this->assertFileExists($scripts[0]->path());

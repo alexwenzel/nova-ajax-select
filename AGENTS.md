@@ -32,6 +32,16 @@ npm run dev            # or: npm run watch / npm run prod
 
 `dist/` is **committed**. After any change below `resources/`, run `npm run prod` and commit `dist/`.
 
+## Tests
+
+PHPUnit with Orchestra Testbench in `tests/` (config `phpunit.xml.dist`, `composer test`). `composer.json` deliberately has no `require-dev` for Testbench, PHPUnit or Nova: Nova is not on Packagist and its license forbids redistribution, so the dev dependencies are installed outside the file. The tests must run on PHPUnit 9.5 to 11 (docblock annotations, no attributes) and PHP 8.0 to 8.4 (no 8.1+ syntax).
+
+Locally, from the maintainer's harness repo (Docker, Nova credentials from its git-ignored `auth.json`; Nova must be pinned to `4.35.3`, newer releases are not downloadable with the current license):
+
+```bash
+scripts/plugin-test.sh AjaxSelect --php 8.3 --laravel 11   # also: --lowest, --php 8.0 --laravel 8 ...
+```
+
 ## Rules
 
 - **SemVer, no breaks in patch/minor releases:** no changed signatures of public methods, no removed methods, no raised minimum versions of PHP, Laravel or Nova. Those belong in a major release.
