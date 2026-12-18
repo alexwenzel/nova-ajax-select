@@ -39,7 +39,8 @@ import {
     notWatching,
     parentValueFrom,
     shouldLoad,
-    valueAfterLoad,
+    stateAfterError,
+    stateAfterLoad,
     valueAfterParentChange,
     watchAttribute,
 } from "../ajax-select";
@@ -114,11 +115,19 @@ export default {
             if (shouldLoad(this.field, this.parentValue)) {
                 Nova.request().get(this.endpoint)
                     .then(response => {
-                        this.loaded = true;
-                        this.options = response.data;
-                        this.value = valueAfterLoad(this.options, this.value);
+                        this.applyState(stateAfterLoad(response.data, this.value));
+                    })
+                    .catch(() => {
+                        // Nova shows its error toast; the field shows "No Results" and keeps no stale value.
+                        this.applyState(stateAfterError());
                     })
             }
+        },
+
+        applyState(state) {
+            this.options = state.options;
+            this.loaded = state.loaded;
+            this.value = state.value;
         },
 
         notWatching() {
