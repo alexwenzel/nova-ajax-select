@@ -28,6 +28,14 @@
             "Alexwenzel\\AjaxSelect\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Alexwenzel\\AjaxSelect\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
     "extra": {
         "laravel": {
             "providers": [
