@@ -8,6 +8,8 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 
 - PHPUnit test suite (Orchestra Testbench) and CI: `composer validate` and `php -l` on PHP 8.0 to 8.4, PHPUnit matrix for Laravel 8 to 11 with Nova 4.
@@ -45,6 +47,7 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 
 - Initial release: working copy of [dillingham/nova-ajax-select](https://github.com/dillingham/nova-ajax-select) for Nova 4.
 
-[Unreleased]: https://github.com/alexwenzel/nova-ajax-select/compare/1.1...HEAD
+[Unreleased]: https://github.com/alexwenzel/nova-ajax-select/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/alexwenzel/nova-ajax-select/compare/1.1...1.2.0
 [1.1]: https://github.com/alexwenzel/nova-ajax-select/compare/1.0...1.1
 [1.0]: https://github.com/alexwenzel/nova-ajax-select/releases/tag/1.0

@@ -2,6 +2,8 @@
 
 Ajax populated select fields based on the values of other fields and when they change.
 
+Project page: [w3entwickler.de/software/ajax-select](https://w3entwickler.de/software/ajax-select)
+
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/alexwenzel/ajax-select.svg)](https://packagist.org/packages/alexwenzel/ajax-select)
 [![Total Downloads](https://img.shields.io/packagist/dt/alexwenzel/ajax-select.svg)](https://packagist.org/packages/alexwenzel/ajax-select)
 [![License](https://img.shields.io/packagist/l/alexwenzel/ajax-select.svg)](license.md)
