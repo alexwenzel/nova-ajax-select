@@ -8,7 +8,7 @@ A Laravel Nova select field whose options are loaded via Ajax from an endpoint a
 
 - Package: `alexwenzel/ajax-select`, namespace `Alexwenzel\AjaxSelect`
 - Supports: PHP ^8.0, Laravel 8–12, Nova ^4 | ^5 (see `composer.json`). Real users run this in production.
-- Layout: PHP in `src/` (`AjaxSelect.php`), Vue in `resources/js/components/FormField.vue`, compiled output in `dist/`.
+- Layout: PHP in `src/` (`AjaxSelect.php`), Vue in `resources/js/components/FormField.vue`, its logic as pure functions in `resources/js/ajax-select.js`, compiled output in `dist/`.
 
 ## Branches
 
@@ -32,7 +32,13 @@ scripts/plugin-npm.sh AjaxSelect prod   # or: dev / watch
 
 ## Tests
 
-PHPUnit with Orchestra Testbench in `tests/` (config `phpunit.xml.dist`, `composer test`). `composer.json` deliberately has no `require-dev` for Testbench, PHPUnit or Nova: Nova is not on Packagist and its license forbids redistribution, so the dev dependencies are installed outside the file. The tests must run on PHPUnit 9.5 to 11 (docblock annotations, no attributes) and PHP 8.0 to 8.4 (no 8.1+ syntax).
+**Vitest** (`tests/js`, needs neither Nova nor PHP; Node 18, CI job `vitest`): the field's logic (endpoint, when options load, disabled state, value handling) lives in `resources/js/ajax-select.js` and is tested there. The tests pin the current behaviour, including cases that look like bugs (marked "current behaviour"); a behaviour change flips the affected expectation first.
+
+```bash
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/AjaxSelect -w /AjaxSelect node:18 sh -c "npm ci && npm test"
+```
+
+**PHPUnit** with Orchestra Testbench in `tests/` (config `phpunit.xml.dist`, `composer test`). `composer.json` deliberately has no `require-dev` for Testbench, PHPUnit or Nova: Nova is not on Packagist and its license forbids redistribution, so the dev dependencies are installed outside the file. The tests must run on PHPUnit 9.5 to 11 (docblock annotations, no attributes) and PHP 8.0 to 8.4 (no 8.1+ syntax).
 
 Locally, from the maintainer's harness repo (Docker, Nova credentials from its git-ignored `auth.json`; Nova must be pinned to `4.35.3`, newer releases are not downloadable with the current license):
 
