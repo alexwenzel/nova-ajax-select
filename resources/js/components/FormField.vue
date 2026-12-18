@@ -30,6 +30,18 @@
 <script>
 import {FormField, HandlesValidationErrors} from 'laravel-nova'
 import {walk} from "../utils";
+import {
+    buildEndpoint,
+    fillValue,
+    initialValue,
+    isDisabled,
+    isWatchingComponent,
+    notWatching,
+    parentValueFrom,
+    shouldLoad,
+    valueAfterLoad,
+    watchAttribute,
+} from "../ajax-select";
 
 export default {
     mixins: [FormField, HandlesValidationErrors],
@@ -51,15 +63,11 @@ export default {
 
         this.watchedComponents.forEach(component => {
 
-            let attribute = 'value'
-
-            if (component.field.component === 'belongs-to-field') {
-                attribute = 'selectedResource';
-            }
+            const attribute = watchAttribute(component)
 
             component.$watch(attribute, (value) => {
 
-                this.parentValue = (value && attribute == 'selectedResource') ? value.value : value;
+                this.parentValue = parentValueFrom(value, attribute);
 
                 this.updateOptions();
             }, {immediate: true});
@@ -82,59 +90,51 @@ export default {
             })
         },
         endpoint() {
-            return this.field.endpoint
-                .replace('{resource-name}', this.resourceName)
-                .replace('{resource-id}', this.resourceId ? this.resourceId : '')
-                .replace('{' + this.field.parent_attribute + '}', this.parentValue ? this.parentValue : '')
+            return buildEndpoint(this.field, this.resourceName, this.resourceId, this.parentValue)
         },
         empty() {
             return this.loaded && this.options.length == 0;
         },
 
         disabled() {
-            return this.loaded == false && (this.field.parent_attribute != undefined && this.parentValue == null) || this.options.length == 0;
+            return isDisabled({
+                loaded: this.loaded,
+                parentAttribute: this.field.parent_attribute,
+                parentValue: this.parentValue,
+                optionsCount: this.options.length,
+            });
         }
     },
 
     methods: {
         setInitialValue() {
-            this.value = this.field.value || ''
+            this.value = initialValue(this.field.value)
         },
 
         fill(formData) {
-            formData.append(this.field.attribute, this.value || '')
+            formData.append(this.field.attribute, fillValue(this.value))
         },
 
         updateOptions() {
             this.options = [];
             this.loaded = false;
 
-            if (this.notWatching() || (this.parentValue != null && this.parentValue != '')) {
+            if (shouldLoad(this.field, this.parentValue)) {
                 Nova.request().get(this.endpoint)
                     .then(response => {
                         this.loaded = true;
                         this.options = response.data;
-                        let optionValueExists = false;
-                        this.options.forEach(option => {
-                            if (option.value == this.value) {
-                                optionValueExists = true;
-                            }
-                        })
-
-                        if (optionValueExists == false) {
-                            this.value = null;
-                        }
+                        this.value = valueAfterLoad(this.options, this.value);
                     })
             }
         },
 
         notWatching() {
-            return this.field.parent_attribute == undefined;
+            return notWatching(this.field);
         },
 
         isWatchingComponent(component) {
-            return component.field !== undefined
-                && component.field.attribute == this.field.parent_attribute;
+            return isWatchingComponent(component, this.field.parent_attribute);
         }
     },
 }

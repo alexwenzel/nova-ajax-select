@@ -15,6 +15,7 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 
 ### Changed
 
+- The field logic moved from `FormField.vue` into `resources/js/ajax-select.js` (no behaviour change), covered by Vitest tests in CI.
 - Rewritten readme with installation, usage and a demo.
 - Composer archives no longer contain development files (tests, CI, docs, agent rules).
 - The frontend build is reproducible: `webpack` is pinned and `package-lock.json` is committed.
