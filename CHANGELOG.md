@@ -8,6 +8,10 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 
 ## [Unreleased]
 
+### Fixed
+
+- When a parent field changes to an empty value, its dependent fields are cleared as well. Before, the grandchild (e.g. the city after changing the country) kept its old value and was saved without a valid parent. The value of a saved record is still kept when the form opens.
+
 ### Added
 
 - PHPUnit test suite (Orchestra Testbench) and CI: `composer validate` and `php -l` on PHP 8.0 to 8.4, PHPUnit matrix for Laravel 8 to 11 with Nova 4.
