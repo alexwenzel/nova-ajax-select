@@ -181,7 +181,6 @@ The endpoints are regular Laravel routes. Put them behind Nova's middleware (as 
 
 ## Known limitations
 
-- In a chain of three fields (e.g. country → state → city), changing the first field clears the second, but the third can keep its previous value until it is changed. Check such values server-side.
 - The field is meant for forms. Use a regular field such as `BelongsTo` or `Text` for index and detail pages (see above).
 
 ## Contributing
