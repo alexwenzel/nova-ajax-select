@@ -1,5 +1,5 @@
 # Checks without secrets: they also run for pull requests from forks.
-# The PHPUnit matrix needs Nova credentials and lives in phpunit.yml (push only).
+# Anything that needs Nova credentials (PHPUnit matrix) is a separate workflow and runs on push only.
 name: CI
 
 on:
