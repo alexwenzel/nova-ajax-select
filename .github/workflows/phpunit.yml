@@ -1,0 +1,76 @@
+# PHPUnit matrix against Laravel Nova. Nova is a paid package, so this workflow needs the secrets
+# NOVA_USERNAME and NOVA_LICENSE_KEY. Pull requests (forks included) never get secrets, therefore the
+# workflow runs on pushes to branches of this repository only, never on pull_request or pull_request_target.
+# Checks without secrets (composer validate, php -l) live in ci.yml.
+name: PHPUnit
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Pinned: newer 4.x releases cannot be downloaded with the current license (HTTP 402).
+  NOVA_VERSION: '4.35.3'
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }}${{ matrix.lowest && ' (lowest)' || '' }}
+    if: github.repository == 'alexwenzel/nova-ajax-select'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Testbench and PHPUnit belong to the Laravel major (same table as scripts/plugin-test.sh in the
+        # maintainer's harness repo). PHPUnit stays below 12 because the tests use docblock annotations.
+        # Laravel 12/13 and Nova 5 are not listed on purpose: Nova 4.35.3 cannot be installed with Laravel 12
+        # and Nova 5 is not available with the current license. Add rows once alexwenzel/nova-components#24 is decided.
+        include:
+          - { php: '8.0', laravel: '8', testbench: '^6.5', phpunit: '^9.5', lowest: true }
+          - { php: '8.1', laravel: '9', testbench: '^7.0', phpunit: '^9.5', lowest: false }
+          - { php: '8.2', laravel: '10', testbench: '^8.0', phpunit: '^10.1', lowest: false }
+          - { php: '8.3', laravel: '11', testbench: '^9.0', phpunit: '^11.0', lowest: false }
+          - { php: '8.4', laravel: '11', testbench: '^9.0', phpunit: '^11.0', lowest: false }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+          coverage: none
+
+      - name: Install dependencies
+        # The credentials exist only in the environment of this step. Nothing is written to disk.
+        env:
+          NOVA_USERNAME: ${{ secrets.NOVA_USERNAME }}
+          NOVA_LICENSE_KEY: ${{ secrets.NOVA_LICENSE_KEY }}
+          # Old Laravel versions (prefer-lowest) have security advisories; compatibility is what we test here.
+          COMPOSER_NO_SECURITY_BLOCKING: '1'
+          COMPOSER_NO_BLOCKING: '1'
+        run: |
+          echo "::add-mask::$NOVA_USERNAME"
+          echo "::add-mask::$NOVA_LICENSE_KEY"
+          COMPOSER_AUTH="$(jq -nc --arg u "$NOVA_USERNAME" --arg p "$NOVA_LICENSE_KEY" \
+            '{"http-basic": {"nova.laravel.com": {"username": $u, "password": $p}}}')"
+          export COMPOSER_AUTH
+          composer config repositories.nova composer https://nova.laravel.com
+          composer config allow-plugins.php-http/discovery true
+          composer require --dev --no-interaction --no-progress --with-all-dependencies \
+            ${{ matrix.lowest && '--prefer-lowest' || '' }} \
+            "laravel/nova:$NOVA_VERSION" \
+            "laravel/framework:^${{ matrix.laravel }}.0" \
+            "orchestra/testbench:${{ matrix.testbench }}" \
+            "phpunit/phpunit:${{ matrix.phpunit }}"
+
+      - name: Show versions
+        run: |
+          for package in laravel/framework laravel/nova orchestra/testbench phpunit/phpunit; do
+            composer show "$package" | grep -E '^(name|versions)'
+          done
+
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
