@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this package are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
+
+## [Unreleased]
+
+### Added
+
+- PHPUnit test suite (Orchestra Testbench) and CI: `composer validate` and `php -l` on PHP 8.0 to 8.4, PHPUnit matrix for Laravel 8 to 11 with Nova 4.
+- This changelog and a release workflow; every pull request records its change here.
+
+### Changed
+
+- Rewritten readme with installation, usage and a demo.
+- Composer archives no longer contain development files (tests, CI, docs, agent rules).
+- The frontend build is reproducible: `webpack` is pinned and `package-lock.json` is committed.
+- `dist/` rebuilt once with a fixed toolchain, so later rebuilds are byte-identical. The compiled code changed, the behaviour did not.
+
+## [1.1] - 2025-03-25
+
+### Changed
+
+- `composer.json` declares the supported versions: Laravel 8 to 12 (`laravel/framework`) and Nova 4 and 5 (`laravel/nova`).
+- Readme updated.
+
+## [1.0] - 2022-05-08
+
+### Added
+
+- Initial release: working copy of [dillingham/nova-ajax-select](https://github.com/dillingham/nova-ajax-select) for Nova 4.
+
+[Unreleased]: https://github.com/alexwenzel/nova-ajax-select/compare/1.1...HEAD
+[1.1]: https://github.com/alexwenzel/nova-ajax-select/compare/1.0...1.1
+[1.0]: https://github.com/alexwenzel/nova-ajax-select/releases/tag/1.0

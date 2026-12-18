@@ -184,7 +184,7 @@ The endpoints are regular Laravel routes. Put them behind Nova's middleware (as 
 
 Pull requests are welcome and go against the `develop` branch; `master` holds the released code. The JavaScript logic is tested with Vitest (`npm test`). The PHP tests use PHPUnit with Orchestra Testbench and need Laravel Nova, which requires a license; see [AGENTS.md](https://github.com/alexwenzel/nova-ajax-select/blob/develop/AGENTS.md) for the exact commands.
 
-Release notes are published on the [releases page](https://github.com/alexwenzel/nova-ajax-select/releases).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md); release notes are published on the [releases page](https://github.com/alexwenzel/nova-ajax-select/releases).
 
 ## License
 
