@@ -44,13 +44,28 @@ export function notWatching(field) {
 }
 
 /**
- * The URL the options are loaded from.
+ * Replaces every occurrence of a placeholder, literally (no regular expression).
+ */
+function replaceEvery(text, placeholder, replacement) {
+    return text.split(placeholder).join(replacement)
+}
+
+/**
+ * The URL the options are loaded from (alexwenzel/nova-components#71). Every occurrence of a placeholder
+ * is replaced; an empty value becomes ''. {resource-name} and {resource-id} are inserted as they are (the id
+ * 0 included), the parent value is URL-encoded (encodeURIComponent). Without a parent field there is no
+ * parent placeholder, so "{undefined}" stays as it is.
  */
 export function buildEndpoint(field, resourceName, resourceId, parentValue) {
-    return field.endpoint
-        .replace('{resource-name}', resourceName)
-        .replace('{resource-id}', resourceId ? resourceId : '')
-        .replace('{' + field.parent_attribute + '}', parentValue ? parentValue : '')
+    let url = field.endpoint
+    url = replaceEvery(url, '{resource-name}', isEmpty(resourceName) ? '' : String(resourceName))
+    url = replaceEvery(url, '{resource-id}', isEmpty(resourceId) ? '' : String(resourceId))
+
+    if (!notWatching(field)) {
+        url = replaceEvery(url, '{' + field.parent_attribute + '}', isEmpty(parentValue) ? '' : encodeURIComponent(String(parentValue)))
+    }
+
+    return url
 }
 
 /**

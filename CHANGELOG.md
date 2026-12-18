@@ -21,11 +21,13 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 - The frontend build is reproducible: `webpack` is pinned and `package-lock.json` is committed.
 - `dist/` rebuilt once with a fixed toolchain, so later rebuilds are byte-identical. The compiled code changed, the behaviour did not.
 - Parent values `0` and `false` now load the options: the endpoint is requested for them, where before the field stayed empty. Endpoints that were never called with `0` or `false` may now receive them.
+- The parent value is URL-encoded before it is put into the endpoint (`encodeURIComponent`). Usual ids and slugs are unchanged; values with characters such as `/`, `?`, `&` or spaces now arrive encoded instead of breaking the URL.
 
 ### Fixed
 
 - When a parent field changes to an empty value, its dependent fields are cleared as well. Before, the grandchild (e.g. the city after changing the country) kept its old value and was saved without a valid parent. The value of a saved record is still kept when the form opens.
 - `0` and `false` are real values: a parent value `0` loads the options, an option with value `0` can be selected and is saved as `0`, and a stored `0` is selected again when editing. Before, `0` was treated like an empty value. An empty value no longer matches an option with value `0`.
+- Endpoint placeholders are replaced everywhere they occur, not only the first time. `{resource-id}` is filled for the id `0`, a missing resource name leaves `{resource-name}` empty instead of writing `undefined`, and a field without parent no longer replaces a literal `{undefined}`.
 
 ## [1.1] - 2025-03-25
 

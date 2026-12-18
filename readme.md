@@ -77,6 +77,8 @@ Besides `{<parent attribute>}`, the URL may contain two more placeholders:
 | `{resource-name}` | the URI key of the current resource, e.g. `orders` |
 | `{resource-id}` | the id of the edited resource, empty on create |
 
+Every occurrence of a placeholder is replaced. The parent value is URL-encoded (`encodeURIComponent`), so characters such as spaces, `?`, `&` or `#` stay inside the placeholder instead of changing the URL; usual ids and slugs are unchanged. An empty value leaves the placeholder empty.
+
 Without `parent()`, the options are loaded once when the form opens.
 
 ### Response Format:
