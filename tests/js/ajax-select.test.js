@@ -207,6 +207,10 @@ describe('valueAfterLoad()', () => {
         ['keeps 0 when an option has value "0"', [{value: '0'}], 0, 0],
         ['keeps false when an option has value false', [{value: false}], false, false],
         ['drops 0 when no option has value 0', options, 0, null],
+        // String comparison, not loose ==: 0 == '' and false == 0 are true, their strings differ.
+        ['drops 0 when an option has value ""', [{value: ''}], 0, null],
+        ['drops false when an option has value 0', [{value: 0}], false, null],
+        ['drops 0 when an option has value false', [{value: false}], 0, null],
         ['drops a value that is not an option', options, 3, null],
         ['drops any value when there are no options', [], 1, null],
         ['drops "" (initial value) when no option matches', options, '', null],
