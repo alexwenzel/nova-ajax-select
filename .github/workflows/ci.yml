@@ -1,0 +1,112 @@
+# Checks without secrets: they also run for pull requests from forks.
+# Anything that needs Nova credentials (PHPUnit matrix) is a separate workflow and runs on push only.
+name: CI
+
+on:
+  pull_request:
+    # labeled/unlabeled: the changelog job reacts to the label no-changelog.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: composer validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+  lint:
+    name: php -l (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: Lint PHP files
+        run: |
+          for dir in src tests; do
+            [ -d "$dir" ] || continue
+            find "$dir" -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          done
+
+  vitest:
+    name: Vitest (Node 18)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: npm
+      # Only the test dependencies are needed; Nova's own JS (needed for the dist/ build) is not.
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  changelog-script:
+    name: changelog script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Self-test of changelog-section.sh
+        run: bash .github/scripts/changelog-section.test.sh
+
+      - name: CHANGELOG.md has an Unreleased section
+        run: bash .github/scripts/changelog-section.sh Unreleased CHANGELOG.md
+
+  changelog:
+    name: CHANGELOG.md updated
+    # Every pull request records its change under Unreleased in CHANGELOG.md. Exceptions: the label
+    # no-changelog (changes without effect for users) and release PRs into master.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that CHANGELOG.md changed
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NO_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') }}
+        run: |
+          if [ "$NO_CHANGELOG" = true ]; then
+            echo "Label no-changelog is set, nothing to check."
+            exit 0
+          fi
+          if [ "$BASE_REF" = master ]; then
+            echo "Release PR into master, nothing to check."
+            exit 0
+          fi
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qx 'CHANGELOG.md'; then
+            echo "CHANGELOG.md is updated."
+            exit 0
+          fi
+          echo "::error file=CHANGELOG.md::Add an entry under [Unreleased] in CHANGELOG.md, or set the label no-changelog if the change does not affect users."
+          exit 1

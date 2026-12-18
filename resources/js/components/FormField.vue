@@ -29,7 +29,21 @@
 
 <script>
 import {FormField, HandlesValidationErrors} from 'laravel-nova'
-import {walk} from "../utils";
+import {
+    buildEndpoint,
+    findWatchedComponents,
+    fillValue,
+    initialValue,
+    isDisabled,
+    isWatchingComponent,
+    notWatching,
+    parentValueFrom,
+    shouldLoad,
+    stateAfterError,
+    stateAfterLoad,
+    valueAfterParentChange,
+    watchAttribute,
+} from "../ajax-select";
 
 export default {
     mixins: [FormField, HandlesValidationErrors],
@@ -51,15 +65,13 @@ export default {
 
         this.watchedComponents.forEach(component => {
 
-            let attribute = 'value'
+            const attribute = watchAttribute(component)
 
-            if (component.field.component === 'belongs-to-field') {
-                attribute = 'selectedResource';
-            }
+            component.$watch(attribute, (value, oldValue) => {
 
-            component.$watch(attribute, (value) => {
-
-                this.parentValue = (value && attribute == 'selectedResource') ? value.value : value;
+                this.parentValue = parentValueFrom(value, attribute);
+                // oldValue is undefined only on the immediate first call
+                this.value = valueAfterParentChange(this.field, this.parentValue, this.value, oldValue === undefined);
 
                 this.updateOptions();
             }, {immediate: true});
@@ -68,73 +80,62 @@ export default {
 
     computed: {
         watchedComponents() {
-            if (!this.field.parent_attribute) {
-                return [];
-            }
-
-            const children = [];
-            walk(this.$parent.$.subTree, (item) =>{
-                children.push(item);
-            })
-
-            return children.filter(component => {
-                return this.isWatchingComponent(component);
-            })
+            return findWatchedComponents(this.$parent, this.field.parent_attribute);
         },
         endpoint() {
-            return this.field.endpoint
-                .replace('{resource-name}', this.resourceName)
-                .replace('{resource-id}', this.resourceId ? this.resourceId : '')
-                .replace('{' + this.field.parent_attribute + '}', this.parentValue ? this.parentValue : '')
+            return buildEndpoint(this.field, this.resourceName, this.resourceId, this.parentValue)
         },
         empty() {
             return this.loaded && this.options.length == 0;
         },
 
         disabled() {
-            return this.loaded == false && (this.field.parent_attribute != undefined && this.parentValue == null) || this.options.length == 0;
+            return isDisabled({
+                loaded: this.loaded,
+                parentAttribute: this.field.parent_attribute,
+                parentValue: this.parentValue,
+                optionsCount: this.options.length,
+            });
         }
     },
 
     methods: {
         setInitialValue() {
-            this.value = this.field.value || ''
+            this.value = initialValue(this.field.value)
         },
 
         fill(formData) {
-            formData.append(this.field.attribute, this.value || '')
+            formData.append(this.field.attribute, fillValue(this.value))
         },
 
         updateOptions() {
             this.options = [];
             this.loaded = false;
 
-            if (this.notWatching() || (this.parentValue != null && this.parentValue != '')) {
+            if (shouldLoad(this.field, this.parentValue)) {
                 Nova.request().get(this.endpoint)
                     .then(response => {
-                        this.loaded = true;
-                        this.options = response.data;
-                        let optionValueExists = false;
-                        this.options.forEach(option => {
-                            if (option.value == this.value) {
-                                optionValueExists = true;
-                            }
-                        })
-
-                        if (optionValueExists == false) {
-                            this.value = null;
-                        }
+                        this.applyState(stateAfterLoad(response.data, this.value));
+                    })
+                    .catch(() => {
+                        // Nova shows its error toast; the field shows "No Results" and keeps no stale value.
+                        this.applyState(stateAfterError());
                     })
             }
         },
 
+        applyState(state) {
+            this.options = state.options;
+            this.loaded = state.loaded;
+            this.value = state.value;
+        },
+
         notWatching() {
-            return this.field.parent_attribute == undefined;
+            return notWatching(this.field);
         },
 
         isWatchingComponent(component) {
-            return component.field !== undefined
-                && component.field.attribute == this.field.parent_attribute;
+            return isWatchingComponent(component, this.field.parent_attribute);
         }
     },
 }

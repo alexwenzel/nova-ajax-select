@@ -2,6 +2,8 @@
 
 Ajax populated select fields based on the values of other fields and when they change.
 
+Project page: [w3entwickler.de/software/ajax-select](https://w3entwickler.de/software/ajax-select)
+
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/alexwenzel/ajax-select.svg)](https://packagist.org/packages/alexwenzel/ajax-select)
 [![Total Downloads](https://img.shields.io/packagist/dt/alexwenzel/ajax-select.svg)](https://packagist.org/packages/alexwenzel/ajax-select)
 [![License](https://img.shields.io/packagist/l/alexwenzel/ajax-select.svg)](license.md)
@@ -26,10 +28,10 @@ Nova's `Select` field needs all of its options up front. Dependent choices, such
 | | Tested in CI | Declared in `composer.json` |
 | --- | --- | --- |
 | PHP | 8.0, 8.1, 8.2, 8.3, 8.4 | ^8.0 |
-| Laravel | 8, 9, 10, 11 | 8 to 12 |
+| Laravel | 8, 9, 10, 11 | 8 to 13 |
 | Laravel Nova | 4 (4.35.3) | ^4.0 \| ^5.0 |
 
-Every push is tested against PHP 8.0 to 8.4 with Laravel 8 to 11 and Nova 4, plus browser tests in a real Nova 4 app. Laravel 12 and Nova 5 are allowed by `composer.json` but are **not covered by the test suite**.
+Every push is tested against PHP 8.0 to 8.4 with Laravel 8 to 11 and Nova 4, plus browser tests in a real Nova 4 app. Laravel 12 and 13 and Nova 5 are allowed by `composer.json` but are **not covered by the test suite** (Laravel 12 and 13 need Nova 5).
 
 ## Install
 
@@ -77,6 +79,8 @@ Besides `{<parent attribute>}`, the URL may contain two more placeholders:
 | `{resource-name}` | the URI key of the current resource, e.g. `orders` |
 | `{resource-id}` | the id of the edited resource, empty on create |
 
+Every occurrence of a placeholder is replaced. The parent value is URL-encoded (`encodeURIComponent`), so characters such as spaces, `?`, `&` or `#` stay inside the placeholder instead of changing the URL; usual ids and slugs are unchanged. An empty value leaves the placeholder empty.
+
 Without `parent()`, the options are loaded once when the form opens.
 
 ### Response Format:
@@ -97,7 +101,9 @@ Route::get('api/company/{company}/users', function($company_id) {
 ### Behaviour
 
 - The field is disabled while its parent has no value and while no options are available.
-- With an empty response the field shows "No Results".
+- A parent "has no value" when it is `null`, empty (`''`) or an empty array. `0` and `false` are values: they load the options, and an option with value `0` can be selected and saved.
+- An empty selection is sent as `''`; Laravel's `ConvertEmptyStringsToNull` middleware (on by default) stores it as `null`.
+- With an empty response the field shows "No Results". The same applies if the request fails or the response is not a JSON array; the value is then cleared, and Nova shows its error message for server errors.
 - If the current value is not among the newly loaded options, the field is cleared.
 - When editing, the stored value is selected again once the options are loaded.
 
@@ -177,14 +183,13 @@ The endpoints are regular Laravel routes. Put them behind Nova's middleware (as 
 
 ## Known limitations
 
-- In a chain of three fields (e.g. country → state → city), changing the first field clears the second, but the third can keep its previous value until it is changed. Check such values server-side.
 - The field is meant for forms. Use a regular field such as `BelongsTo` or `Text` for index and detail pages (see above).
 
 ## Contributing
 
-Pull requests are welcome and go against the `develop` branch; `master` holds the released code. The PHP tests use PHPUnit with Orchestra Testbench and need Laravel Nova, which requires a license; see [AGENTS.md](https://github.com/alexwenzel/nova-ajax-select/blob/develop/AGENTS.md) for the exact commands.
+Pull requests are welcome and go against the `develop` branch; `master` holds the released code. The JavaScript logic is tested with Vitest (`npm test`). The PHP tests use PHPUnit with Orchestra Testbench and need Laravel Nova, which requires a license; see [AGENTS.md](https://github.com/alexwenzel/nova-ajax-select/blob/develop/AGENTS.md) for the exact commands.
 
-Release notes are published on the [releases page](https://github.com/alexwenzel/nova-ajax-select/releases).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md); release notes are published on the [releases page](https://github.com/alexwenzel/nova-ajax-select/releases).
 
 ## License
 
