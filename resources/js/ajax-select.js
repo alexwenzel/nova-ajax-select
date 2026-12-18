@@ -58,6 +58,22 @@ export function isDisabled({loaded, parentAttribute, parentValue, optionsCount})
 /**
  * The field value after the options arrived: kept if an option matches it (loosely), otherwise null.
  */
+/**
+ * The value after the parent changed (alexwenzel/nova-components#52). If no request follows (empty
+ * parent), the value is cleared, otherwise fill() would send a stale value, e.g. a city without a
+ * state. If a request follows, valueAfterLoad() decides once the options are there.
+ * The first, immediate call of the watcher is not a change and keeps the value: it runs while the
+ * form is being set up (a saved value must survive it), and the plugin also watches a second
+ * component per parent attribute that reports undefined once.
+ */
+export function valueAfterParentChange(field, parentValue, value, initial) {
+    if (initial) {
+        return value
+    }
+
+    return shouldLoad(field, parentValue) ? value : null
+}
+
 export function valueAfterLoad(options, value) {
     let optionValueExists = false
     options.forEach(option => {

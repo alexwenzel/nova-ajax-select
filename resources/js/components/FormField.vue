@@ -40,6 +40,7 @@ import {
     parentValueFrom,
     shouldLoad,
     valueAfterLoad,
+    valueAfterParentChange,
     watchAttribute,
 } from "../ajax-select";
 
@@ -65,9 +66,11 @@ export default {
 
             const attribute = watchAttribute(component)
 
-            component.$watch(attribute, (value) => {
+            component.$watch(attribute, (value, oldValue) => {
 
                 this.parentValue = parentValueFrom(value, attribute);
+                // oldValue is undefined only on the immediate first call
+                this.value = valueAfterParentChange(this.field, this.parentValue, this.value, oldValue === undefined);
 
                 this.updateOptions();
             }, {immediate: true});
