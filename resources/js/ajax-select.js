@@ -99,15 +99,42 @@ export function valueAfterParentChange(field, parentValue, value, initial) {
 }
 
 /**
+ * The options from a response: the response itself if it is an array, otherwise an empty list
+ * (alexwenzel/nova-components#69).
+ */
+export function optionsFrom(data) {
+    return Array.isArray(data) ? data : []
+}
+
+/**
  * The field value after the options arrived: kept if an option has the same value as a string ('1' matches 1,
- * '' does not match 0), otherwise null. An empty value becomes null.
+ * '' does not match 0), otherwise null. An empty value becomes null. A response that is not an array counts
+ * as an empty list.
  */
 export function valueAfterLoad(options, value) {
     if (isEmpty(value)) {
         return null
     }
 
-    return options.some(option => String(option.value) === String(value)) ? value : null
+    return optionsFrom(options).some(option => String(option.value) === String(value)) ? value : null
+}
+
+/**
+ * The field state ({options, loaded, value}) after the options arrived.
+ */
+export function stateAfterLoad(data, value) {
+    const options = optionsFrom(data)
+
+    return {options, loaded: true, value: valueAfterLoad(options, value)}
+}
+
+/**
+ * The field state ({options, loaded, value}) after the request failed (alexwenzel/nova-components#69): no
+ * options, loaded, so the field shows "No Results" and is disabled, and the value is cleared, so no stale value
+ * is saved. Nova shows its own error toast.
+ */
+export function stateAfterError() {
+    return {options: [], loaded: true, value: null}
 }
 
 /**

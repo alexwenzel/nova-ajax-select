@@ -7,8 +7,11 @@ import {
     isEmpty,
     isWatchingComponent,
     notWatching,
+    optionsFrom,
     parentValueFrom,
     shouldLoad,
+    stateAfterError,
+    stateAfterLoad,
     valueAfterLoad,
     valueAfterParentChange,
     watchAttribute,
@@ -222,8 +225,61 @@ describe('valueAfterLoad()', () => {
         expect(valueAfterLoad([{value: '1'}], value)).toBe(value)
     })
 
-    it('throws if the response is not an array (current behaviour, no guard)', () => {
-        expect(() => valueAfterLoad({data: []}, 1)).toThrow(TypeError)
+    // alexwenzel/nova-components#69: a response that is not an array counts as an empty list.
+    it.each([
+        ['an object', {data: [{value: 1}]}],
+        ['null', null],
+        ['undefined', undefined],
+        ['a string', '1'],
+        ['a number', 1],
+    ])('drops the value if the response is %s', (name, response) => {
+        expect(valueAfterLoad(response, 1)).toBe(null)
+    })
+})
+
+// alexwenzel/nova-components#69: what the field shows after a request.
+describe('optionsFrom()', () => {
+    it.each([
+        ['keeps an array', [{value: 1}], [{value: 1}]],
+        ['keeps an empty array', [], []],
+        ['turns an object into []', {data: [{value: 1}]}, []],
+        ['turns null into []', null, []],
+        ['turns undefined into []', undefined, []],
+        ['turns a string into []', '<html>', []],
+    ])('%s', (name, data, expected) => {
+        expect(optionsFrom(data)).toEqual(expected)
+    })
+})
+
+describe('stateAfterLoad()', () => {
+    it.each([
+        ['keeps a value that is an option', [{value: 1}, {value: 2}], 2, {options: [{value: 1}, {value: 2}], loaded: true, value: 2}],
+        ['drops a value that is not an option', [{value: 1}], 3, {options: [{value: 1}], loaded: true, value: null}],
+        ['shows "No Results" for an empty list', [], 1, {options: [], loaded: true, value: null}],
+        ['treats a response that is not an array as an empty list', {error: 'x'}, 1, {options: [], loaded: true, value: null}],
+        ['treats an empty response as an empty list', '', 1, {options: [], loaded: true, value: null}],
+    ])('%s', (name, data, value, expected) => {
+        expect(stateAfterLoad(data, value)).toEqual(expected)
+    })
+})
+
+describe('stateAfterError()', () => {
+    // A failed request (e.g. HTTP 500): no options, "No Results", disabled, and no stale value is saved.
+    it('empties the options, marks them loaded and clears the value', () => {
+        expect(stateAfterError()).toEqual({options: [], loaded: true, value: null})
+    })
+
+    it('leaves the field disabled', () => {
+        const state = stateAfterError()
+        expect(isDisabled({loaded: state.loaded, parentAttribute: 'company', parentValue: 3, optionsCount: state.options.length})).toBe(true)
+    })
+
+    it('makes fill() send an empty value', () => {
+        expect(fillValue(stateAfterError().value)).toBe('')
+    })
+
+    it('returns a new options array every time', () => {
+        expect(stateAfterError().options).not.toBe(stateAfterError().options)
     })
 })
 

@@ -28,6 +28,7 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 - When a parent field changes to an empty value, its dependent fields are cleared as well. Before, the grandchild (e.g. the city after changing the country) kept its old value and was saved without a valid parent. The value of a saved record is still kept when the form opens.
 - `0` and `false` are real values: a parent value `0` loads the options, an option with value `0` can be selected and is saved as `0`, and a stored `0` is selected again when editing. Before, `0` was treated like an empty value. An empty value no longer matches an option with value `0`.
 - Endpoint placeholders are replaced everywhere they occur, not only the first time. `{resource-id}` is filled for the id `0`, a missing resource name leaves `{resource-name}` empty instead of writing `undefined`, and a field without parent no longer replaces a literal `{undefined}`.
+- A failing endpoint (e.g. HTTP 500) or a response that is not a JSON array leaves the field in a clear state: it shows "No Results", is disabled and its previous value is cleared, so no stale value is saved. Nova still shows its error message. Before, the old value was saved anyway, and a response that was not an array threw a JavaScript error.
 
 ## [1.1] - 2025-03-25
 
