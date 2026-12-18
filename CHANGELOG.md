@@ -24,6 +24,7 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 
 ### Fixed
 
+- A field inside a DependencyContainer finds its parent field outside the container. Before, it never loaded options. A parent field inside the same container still takes precedence.
 - When a parent field changes to an empty value, its dependent fields are cleared as well. Before, the grandchild (e.g. the city after changing the country) kept its old value and was saved without a valid parent. The value of a saved record is still kept when the form opens.
 
 ## [1.1] - 2025-03-25
