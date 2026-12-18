@@ -7,7 +7,7 @@ Applies to every agent session in this repo, whatever the tool. `CLAUDE.md` impo
 A Laravel Nova select field whose options are loaded via Ajax from an endpoint and refresh when a parent field changes. Fork of `dillingham/nova-ajax-select`.
 
 - Package: `alexwenzel/ajax-select`, namespace `Alexwenzel\AjaxSelect`
-- Supports: PHP ^8.0, Laravel 8–12, Nova ^4 | ^5 (see `composer.json`). Real users run this in production.
+- Supports: PHP ^8.0, Laravel 8–13, Nova ^4 | ^5 (see `composer.json`). Real users run this in production.
 - Layout: PHP in `src/` (`AjaxSelect.php`), Vue in `resources/js/components/FormField.vue`, its logic as pure functions in `resources/js/ajax-select.js`, compiled output in `dist/`.
 
 ## Branches
