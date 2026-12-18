@@ -29,9 +29,9 @@
 
 <script>
 import {FormField, HandlesValidationErrors} from 'laravel-nova'
-import {walk} from "../utils";
 import {
     buildEndpoint,
+    findWatchedComponents,
     fillValue,
     initialValue,
     isDisabled,
@@ -80,18 +80,7 @@ export default {
 
     computed: {
         watchedComponents() {
-            if (!this.field.parent_attribute) {
-                return [];
-            }
-
-            const children = [];
-            walk(this.$parent.$.subTree, (item) =>{
-                children.push(item);
-            })
-
-            return children.filter(component => {
-                return this.isWatchingComponent(component);
-            })
+            return findWatchedComponents(this.$parent, this.field.parent_attribute);
         },
         endpoint() {
             return buildEndpoint(this.field, this.resourceName, this.resourceId, this.parentValue)

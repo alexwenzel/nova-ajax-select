@@ -1,3 +1,5 @@
+import {walk} from './utils'
+
 // Pure logic of the ajax-select form field (FormField.vue), kept free of Vue and Nova so it can be unit tested.
 // Changing these functions changes the field; see tests/js/ajax-select.test.js.
 //
@@ -34,6 +36,33 @@ export function parentValueFrom(watchedValue, attribute) {
 export function isWatchingComponent(component, parentAttribute) {
     return component.field !== undefined
         && component.field.attribute == parentAttribute
+}
+
+/**
+ * The components of the parent field (alexwenzel/nova-components#70). Searches below the given scope
+ * (the field's own Vue parent) and, if nothing matches there, below each further ancestor. The nearest
+ * match wins: a field inside a DependencyContainer finds a parent field outside of it, while a parent
+ * field inside the same container still takes precedence.
+ */
+export function findWatchedComponents(scope, parentAttribute) {
+    if (!parentAttribute) {
+        return []
+    }
+
+    for (let current = scope; current; current = current.$parent) {
+        const found = []
+        walk(current.$.subTree, (component) => {
+            if (isWatchingComponent(component, parentAttribute)) {
+                found.push(component)
+            }
+        })
+
+        if (found.length) {
+            return found
+        }
+    }
+
+    return []
 }
 
 /**

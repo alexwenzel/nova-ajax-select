@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {
     buildEndpoint,
+    findWatchedComponents,
     fillValue,
     initialValue,
     isDisabled,
@@ -338,5 +339,53 @@ describe('valueAfterParentChange()', () => {
         ['keeps the value on the first call with a parent value', child, 'by', 'nuremberg', true, 'nuremberg'],
     ])('%s', (name, field, parentValue, value, initial, expected) => {
         expect(valueAfterParentChange(field, parentValue, value, initial)).toBe(expected)
+    })
+})
+
+// alexwenzel/nova-components#70: the parent field is searched below the field's own Vue parent first;
+// if it is not there (e.g. the field sits in a DependencyContainer and its parent outside), the search
+// moves up one ancestor at a time. The nearest match wins, so fields that worked before keep their parent.
+describe('findWatchedComponents()', () => {
+    // minimal vnode tree as utils.walk() reads it: a component vnode, or an array vnode (shapeFlag 16)
+    const fieldVnode = (proxy) => ({component: {proxy, subTree: null}})
+    const list = (...children) => ({shapeFlag: 16, children})
+    const scope = (subTree, parent = null) => ({$: {subTree}, $parent: parent})
+
+    const countryOutside = {field: {attribute: 'country'}, name: 'outside'}
+    const countryInside = {field: {attribute: 'country'}, name: 'inside'}
+    const other = {field: {attribute: 'other'}}
+
+    it('finds the parent field below the own parent', () => {
+        const form = scope(list(fieldVnode(countryOutside), fieldVnode(other)))
+        expect(findWatchedComponents(form, 'country')).toEqual([countryOutside])
+    })
+
+    it('moves up when the own parent (a container) does not contain the parent field', () => {
+        const form = scope(list(fieldVnode(countryOutside)))
+        const container = scope(list(fieldVnode(other)), form)
+        expect(findWatchedComponents(container, 'country')).toEqual([countryOutside])
+    })
+
+    it('prefers the nearest match (a parent field inside the same container)', () => {
+        const form = scope(list(fieldVnode(countryOutside)))
+        const container = scope(list(fieldVnode(countryInside)), form)
+        expect(findWatchedComponents(container, 'country')).toEqual([countryInside])
+    })
+
+    it('returns every match of the nearest scope', () => {
+        const twin = {field: {attribute: 'country'}, name: 'twin'}
+        const form = scope(list(fieldVnode(countryOutside), fieldVnode(twin)))
+        expect(findWatchedComponents(form, 'country')).toEqual([countryOutside, twin])
+    })
+
+    it('returns nothing when no ancestor contains the parent field', () => {
+        const form = scope(list(fieldVnode(other)))
+        const container = scope(list(), form)
+        expect(findWatchedComponents(container, 'country')).toEqual([])
+    })
+
+    it('returns nothing without a parent attribute', () => {
+        const form = scope(list(fieldVnode(countryOutside)))
+        expect(findWatchedComponents(form, undefined)).toEqual([])
     })
 })
