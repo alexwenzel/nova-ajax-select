@@ -18,6 +18,7 @@ Versions before 1.2.0 were tagged with two digits (`1.0`, `1.1`).
 - Rewritten readme with installation, usage and a demo.
 - Composer archives no longer contain development files (tests, CI, docs, agent rules).
 - The frontend build is reproducible: `webpack` is pinned and `package-lock.json` is committed.
+- `dist/` rebuilt once with a fixed toolchain, so later rebuilds are byte-identical. The compiled code changed, the behaviour did not.
 
 ## [1.1] - 2025-03-25
 
